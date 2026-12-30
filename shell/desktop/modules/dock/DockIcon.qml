@@ -735,9 +735,8 @@ Item {
     onDockNameEligibleChanged: updateDockName()
     // The host owns the shared name label when it exposes updateNameLabel —
     // the same test updateDockName() already relies on. Magnification is the
-    // wrong signal for this decision: styles without distance magnification
-    // (material/windows12) still own a label, and gating the fallback popup on
-    // magnification made both surfaces show at once (double tooltip).
+    // wrong signal for this decision: the dock owns its label even with
+    // magnification disabled. Gating on it made both surfaces show at once.
     readonly property bool _dockOwnsNameLabel: magnificationRoot !== null
         && typeof magnificationRoot.updateNameLabel === "function"
     // Non-Dock hosts retain the existing lazy popup fallback. The shared Dock

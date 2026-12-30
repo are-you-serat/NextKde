@@ -214,10 +214,7 @@ ListModel {
             symlinkSync(join(shell, "shared"), join(directory, "shared"), "dir");
             symlinkSync(join(shell, "Kos"), join(directory, "Kos"), "dir");
 
-            // The magnification tokens (and therefore the hover lift this test is about)
-            // only switch on for the macOS shell style, which is also the default. An
-            // empty config home guarantees that default instead of inheriting whatever
-            // the machine running the test has selected.
+            // Start with the default macOS style and no saved hover-scale override.
             const configHome = join(directory, "config");
             mkdirSync(configHome, { recursive: true });
 
@@ -453,7 +450,7 @@ ListModel {
 
             for (const line of output.split("\n"))
                 if (line.includes("REPORT ")) console.log(line.slice(line.indexOf("REPORT ")));
-            console.log("Dock magnification: continuous boundaries, synchronized motion and idle settlement on all edges");
+            console.log("Dock magnification: synchronized motion on all macOS edges and the Material bottom dock");
         } finally {
             // The scratch tree is nothing but symlinks, and some sandboxes route rm
             // through a trash directory the process cannot write. Cleanup failing says

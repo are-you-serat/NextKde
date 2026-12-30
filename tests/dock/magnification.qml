@@ -13,7 +13,10 @@ Item {
     property string edge: "bottom"
     property bool interactive: true
     property var target: null
-    property int edgeIndex: 0
+    readonly property var cases: [
+        ["macos", "bottom"], ["macos", "left"], ["macos", "right"], ["material", "bottom"]
+    ]
+    property int caseIndex: 0
     property int phase: 0
     property int ticks: 0
     property int failures: 0
@@ -47,7 +50,7 @@ Item {
     function check(ok, message) {
         if (!ok) {
             failures++
-            console.log("FAIL " + edge + ": " + message)
+            console.log("FAIL " + cases[caseIndex].join("/") + ": " + message)
         }
     }
     function centre(item) {
@@ -96,12 +99,15 @@ Item {
         item.useSharedActiveBackground = false
         for (const style of ["material", "windows12"]) {
             AppearanceConfigService.shellStyle = style
+            check(AppearanceTokens.dock.magnificationEnabled === (style === "material")
+                && ConfigService.effectiveHoverScale === (style === "material" ? 1.19 : 1),
+                style + " must use its default magnification settings")
             check(glass.enabled && glass.selected && glass.hovered,
                 style + " must use the shared glass selection and hover")
             check(!legacy.visible && !legacyHover.visible,
                 style + " must not stack legacy plates with glass")
         }
-        AppearanceConfigService.shellStyle = "macos"
+        AppearanceConfigService.shellStyle = cases[caseIndex][0]
         console.log("REPORT " + edge + " selection/hover, urgency, edit and style compatibility passed")
     }
     function checkBoundary() {
@@ -221,11 +227,14 @@ Item {
                 check(target.scale >= previousScale - 0.00001, "entry overshot/reversed")
                 previousScale = target.scale
                 if (ticks === 35) {
-                    console.log("REPORT " + edge + " t90=" + t90
+                    console.log("REPORT " + cases[caseIndex].join("/") + " t90=" + t90
                         + "ms maxScaleLiftPhaseError=" + maxPhaseError.toFixed(6))
                     check(t90 >= 0 && t90 < 220, "entry is too slow")
                     check(maxPhaseError < 0.00001, "scale and lift run out of phase")
                     check(Math.abs(progress - 1) < 0.001, "entry did not settle")
+                    const neighbour = rep.itemAt(0)
+                    check(neighbour.scale > 1 && neighbour.scale < target.scale,
+                        "the hover wave must also magnify neighbouring icons")
                     ptr = pointAt(target, 100, 0)
                     beginPhase(3)
                 }
@@ -245,12 +254,14 @@ Item {
                     check(Math.abs(target.scale - 1) < 0.00001, "exit did not settle")
                     check(Math.abs(target.transform[0].y) < 0.00001, "exit left a lift")
                     check(target._magnificationAnimating === false, "idle still schedules frames")
-                    edgeIndex++
-                    if (edgeIndex === 3) {
+                    if (caseIndex + 1 === cases.length) {
                         if (!failures) console.log("DOCK_MAGNIFICATION_PASS")
                         Qt.quit()
                     } else {
-                        edge = ["bottom", "left", "right"][edgeIndex]
+                        caseIndex++
+                        const [style, nextEdge] = cases[caseIndex]
+                        AppearanceConfigService.shellStyle = style
+                        edge = nextEdge
                         beginPhase(0)
                     }
                 }
@@ -258,7 +269,7 @@ Item {
         }
     }
     Timer {
-        interval: 12000
+        interval: 15000
         running: true
         onTriggered: { console.log("FAIL timeout"); Qt.quit() }
     }
