@@ -31,14 +31,13 @@ PanelWindow {
         clipboardAnchor, dialog.width, dialog.height)
     property string query: ""
     property int selectedIndex: 0
-    // Keep this deliberately minimal: QuickSearch is a high-frequency
-    // shortcut surface, so a brief fade is clearer and faster than a sheet
-    // transition or scale animation.
     readonly property real revealProgress: popupMotion.progress
     PopupMotion {
         id: popupMotion
-        openDuration: AppearanceTokens.motion.instant.duration
-        closeDuration: AppearanceTokens.motion.instant.duration
+        openDuration: root.mode === "clipboard" ? AppearanceTokens.motion.instant.duration
+            : AppearanceTokens.motion.popupOpenDuration
+        closeDuration: root.mode === "clipboard" ? AppearanceTokens.motion.instant.duration
+            : AppearanceTokens.motion.popupCloseDuration
     }
 
     signal closeRequested
@@ -444,7 +443,13 @@ PanelWindow {
             ? Qt.rgba(0.05, 0.08, 0.12, 0.38)
             : Qt.rgba(1, 1, 1, 0.50)
         x: root.mode === "clipboard" ? root.clipboardPosition.x : (parent.width - width) / 2
-        y: root.mode === "clipboard" ? root.clipboardPosition.y : Math.round(parent.height * 0.16)
+        // Keep clipboard history attached to the caret throughout its fade.
+        y: root.mode === "clipboard" ? root.clipboardPosition.y
+            : Math.round(parent.height * 0.16)
+                - AppearanceTokens.motion.popupAnchorOffset * (1 - root.revealProgress)
+        transformOrigin: Item.Top
+        scale: root.mode === "clipboard" ? 1
+            : 1 - (1 - AppearanceTokens.motion.popupStartScale) * (1 - root.revealProgress)
         radius: AppearanceTokens.surface.pick(AppearanceTokens.shape.extraLarge, 28)
         color: "transparent"
         opacity: root.revealProgress
@@ -457,6 +462,9 @@ PanelWindow {
             // The card carries the offset within the full-output surface;
             // its blur must follow both centered and caret-based placement.
             blurAnchor: dialog
+            backdropScale: dialog.scale
+            materialOpacity: root.revealProgress
+            scrimOpacity: root.revealProgress
             baseColor: ThemeService.isDark
                 ? Qt.rgba(0.08, 0.09, 0.12, 0.35)
                 : Qt.rgba(0.95, 0.95, 0.98, 0.50)

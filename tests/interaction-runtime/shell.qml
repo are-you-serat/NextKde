@@ -13,6 +13,7 @@ ShellRoot {
     id: test
     property int stage: 0
     property var field: null
+    property Item searchCard: null
     property var sequence: []
     QtObject { id: screenGeometry; property real x: 0; property real y: 0; property real width: 1000; property real height: 800 }
     DockAutoHideController { id: boot; mode: "always"; configReady: false }
@@ -111,11 +112,19 @@ ShellRoot {
                     check(panel.visible && panel.requestedOpen, "reopen survives old close animation")
                     panel.hide(); panel.toggle()
                     check(panel.requestedOpen, "toggle during close means reopen")
+                    search.mode = "app"
                     overview.open = true; search.open = true
+                    test.searchCard = find(search.contentItem, "quicksearch-dialog")
+                    check(test.searchCard && test.searchCard.scale < 1
+                        && test.searchCard.y < Math.round(search.contentItem.height * 0.16),
+                        "Quick Search starts slightly smaller and above its final position")
                     break
                 case 8:
                     test.field = find(search.contentItem, "quicksearch-input")
                     check(!!test.field, "real search field loaded")
+                    check(test.searchCard.scale === 1 && test.searchCard.opacity === 1
+                        && test.searchCard.y === Math.round(search.contentItem.height * 0.16),
+                        "Quick Search settles at its full size and intended position")
                     test.field.text = "abc"; test.field.cursorPosition = 1; test.field.forceActiveFocus()
                     events.keyClick(Qt.Key_Delete, Qt.NoModifier, 0)
                     check(test.field.text === "ac", "Delete edits search text")
